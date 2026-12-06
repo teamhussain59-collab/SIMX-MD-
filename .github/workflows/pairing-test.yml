@@ -1,0 +1,39 @@
+name: SIMX MD pairing test
+
+on:
+  workflow_dispatch:
+    inputs:
+      pair_number:
+        description: 'WhatsApp number with country code; digits only'
+        required: true
+        type: string
+
+jobs:
+  pairing-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    env:
+      PAIR_NUMBER: ${{ inputs.pair_number }}
+      SESSION_DIR: ./sessions/pairing-test
+      NODE_ENV: test
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - name: Install dependencies
+        run: npm ci --ignore-scripts
+      - name: Run one-time pairing test
+        run: node scripts/pairing-test.js
+      - name: Save pairing session for inspection
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: simx-pairing-session
+          path: sessions/pairing-test
+          retention-days: 1
