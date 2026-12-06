@@ -27,6 +27,9 @@ socket.ev.on('connection.update', ({ connection, lastDisconnect }) => {
   }
   if (connection === 'close') {
     const code = new Boom(lastDisconnect?.error)?.output?.statusCode;
+    const reason = lastDisconnect?.error?.message || 'unknown disconnect reason';
+    console.error(`PAIRING_STATUS=DISCONNECTED code=${code || 'unknown'} reason=${reason}`);
+    if (!connected) process.exitCode = 4;
     if (code === DisconnectReason.loggedOut) process.exit(2);
   }
 });
