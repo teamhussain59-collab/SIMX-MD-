@@ -12,6 +12,7 @@ Professional open-source WhatsApp multi-device bot with English replies, one-tim
 - Public API sources: wttr.in, Wikipedia REST, REST Countries, AlAdhan prayer times and MyMemory translation.
 - Optional open-source AI through a local Ollama server. No AI key is required for `.ai` when Ollama is running.
 - Original SIMX MD branding in `media/`.
+- `.menu` sends the branded anime menu image and an official View Channel link.
 
 ## Quick start
 
@@ -46,3 +47,10 @@ npm test
 ```
 
 The GitHub Actions pairing workflow is manual-only. Keep the repository private while pairing so the temporary code is not exposed in public logs.
+
+## Official channel
+
+The `.menu`, `.channel`, and `.news` commands show the official SIMX MD channel:
+https://whatsapp.com/channel/0029Vb9FRVV8F2pDezlyrD0q
+
+The bot does not silently copy or auto-forward channel posts. Users can open the channel link and choose to follow or forward content themselves. New commands should be added as tested modules rather than as fake aliases; a large command count is only useful when every command has a real implementation and documented behavior.

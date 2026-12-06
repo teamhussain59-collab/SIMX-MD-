@@ -2,6 +2,8 @@ import makeWASocket, { DisconnectReason, fetchLatestBaileysVersion, useMultiFile
 import { Boom } from '@hapi/boom';
 import P from 'pino';
 import QRCode from 'qrcode';
+import { readFile } from 'node:fs/promises';
+import path from 'node:path';
 import { askOllama, country, prayer, translate, weather, wikipedia } from './public-apis.js';
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -66,8 +68,17 @@ export class SimxBot {
     const command = (parts.shift() || '').toLowerCase();
     const args = parts.join(' ').trim();
     const uptime = Math.floor((Date.now() - this.startedAt) / 1000);
-    const menu = `╭───〔 SIMX MD 〕───╮\n│ Professional WhatsApp bot\n├─ General\n│ ${this.config.prefix}menu  ${this.config.prefix}help  ${this.config.prefix}ping\n│ ${this.config.prefix}alive ${this.config.prefix}runtime ${this.config.prefix}repo\n├─ Free APIs\n│ ${this.config.prefix}weather <city>\n│ ${this.config.prefix}wiki <topic>\n│ ${this.config.prefix}country <name>\n│ ${this.config.prefix}prayer <city>, <country>\n│ ${this.config.prefix}translate <lang> <text>\n│ ${this.config.prefix}qr <text>\n├─ AI / media\n│ ${this.config.prefix}ai <prompt>  ${this.config.prefix}song <query>\n├─ Group tools\n│ ${this.config.prefix}groupinfo ${this.config.prefix}tagall ${this.config.prefix}link\n╰────────────────────╯`;
-    if (command === 'menu' || command === 'help') return this.reply(jid, menu, message);
+    const menu = `╭───〔 SIMX MD 〕───╮\n│ Professional WhatsApp bot\n├─ General\n│ ${this.config.prefix}menu  ${this.config.prefix}help  ${this.config.prefix}ping\n│ ${this.config.prefix}alive ${this.config.prefix}runtime ${this.config.prefix}repo\n│ ${this.config.prefix}channel ${this.config.prefix}news\n├─ Free APIs\n│ ${this.config.prefix}weather <city>\n│ ${this.config.prefix}wiki <topic>\n│ ${this.config.prefix}country <name>\n│ ${this.config.prefix}prayer <city>, <country>\n│ ${this.config.prefix}translate <lang> <text>\n│ ${this.config.prefix}qr <text>\n├─ AI / media\n│ ${this.config.prefix}ai <prompt>  ${this.config.prefix}song <query>\n├─ Group tools\n│ ${this.config.prefix}groupinfo ${this.config.prefix}tagall ${this.config.prefix}link\n╰────────────────────╯`;
+    if (command === 'menu' || command === 'help') {
+      const channel = 'https://whatsapp.com/channel/0029Vb9FRVV8F2pDezlyrD0q';
+      try {
+        const image = await readFile(path.resolve('media/simx-md-menu.png'));
+        return this.socket.sendMessage(jid, { image, caption: `${menu}\n\n📢 Official channel: ${channel}\nTap the link to view and follow.` }, { quoted: message });
+      } catch {
+        return this.reply(jid, `${menu}\n\nOfficial channel: ${channel}`, message);
+      }
+    }
+    if (command === 'channel' || command === 'news') return this.reply(jid, 'Official SIMX MD channel:\nhttps://whatsapp.com/channel/0029Vb9FRVV8F2pDezlyrD0q', message);
     if (command === 'ping') return this.reply(jid, 'Pong. SIMX MD is responsive.', message);
     if (command === 'alive') return this.reply(jid, `SIMX MD is online. Status: ${this.status}`, message);
     if (command === 'runtime') return this.reply(jid, `Runtime: ${formatDuration(uptime)}\nStatus: ${this.status}`, message);
