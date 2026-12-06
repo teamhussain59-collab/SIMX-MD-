@@ -16,6 +16,8 @@ export const config = {
   sessionDir: path.resolve(process.env.SESSION_DIR || './sessions'),
   dataDir: path.resolve(process.env.DATA_DIR || './data'),
   logLevel: process.env.LOG_LEVEL || 'info',
+  ollamaBaseUrl: process.env.OLLAMA_BASE_URL || 'http://127.0.0.1:11434',
+  ollamaModel: process.env.OLLAMA_MODEL || 'llama3.2',
   nodeEnv: process.env.NODE_ENV || 'development'
 };
 
