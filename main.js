@@ -21,5 +21,17 @@ const shutdown = (signal) => {
 process.once('SIGINT', () => shutdown('SIGINT'));
 process.once('SIGTERM', () => shutdown('SIGTERM'));
 
-console.log('[SIMX MD] Starting professional launcher…');
+const banner = `
+███████╗██╗███╗   ███╗██╗  ██╗
+██╔════╝██║████╗ ████║╚██╗██╔╝
+███████╗██║██╔████╔██║ ╚███╔╝ 
+╚════██║██║██║╚██╔╝██║ ██╔██╗ 
+███████║██║██║ ╚═╝ ██║██╔╝ ██╗
+╚══════╝╚═╝╚═╝     ╚═╝╚═╝  ╚═╝
+             M D  •  PROFESSIONAL WHATSAPP BOT
+`;
+
+console.log(banner);
+console.log('[SIMX MD] v1.0.0 • production launcher • English mode');
+console.log('[SIMX MD] Starting secure pairing service…');
 await import('./src/index.js');
