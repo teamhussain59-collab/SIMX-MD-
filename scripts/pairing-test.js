@@ -10,10 +10,13 @@ await fs.mkdir(sessionDir, { recursive: true, mode: 0o700 });
 const { state, saveCreds } = await useMultiFileAuthState(sessionDir);
 const { version } = await fetchLatestBaileysVersion();
 const logger = P({ level: process.env.LOG_LEVEL || 'warn' });
-const socket = makeWASocket({ version, auth: state, printQRInTerminal: false, logger, browser: ['SIMX MD Pairing Test', 'Chrome', '1.0.0'] });
+const socket = makeWASocket({ version, auth: state, printQRInTerminal: false, logger, browser: ['SIMX MD', 'Chrome', '1.0.0'], markOnlineOnConnect: false });
+let codeRequested = false;
+let connected = false;
 socket.ev.on('creds.update', saveCreds);
 socket.ev.on('connection.update', ({ connection, lastDisconnect }) => {
   if (connection === 'open') {
+    connected = true;
     console.log('PAIRING_STATUS=CONNECTED');
     setTimeout(() => process.exit(0), 3000);
   }
@@ -22,8 +25,13 @@ socket.ev.on('connection.update', ({ connection, lastDisconnect }) => {
     if (code === DisconnectReason.loggedOut) process.exit(2);
   }
 });
-await new Promise((resolve) => setTimeout(resolve, 1500));
-const pairingCode = await socket.requestPairingCode(number);
-console.log(`PAIRING_CODE=${pairingCode}`);
-console.log('Enter this code on the same WhatsApp phone within the allowed time.');
+// Give the socket time to establish its transport before making one pairing request.
+await new Promise((resolve) => setTimeout(resolve, 4000));
+if (connected) throw new Error('This session is already connected; do not request another code.');
+if (!codeRequested) {
+  codeRequested = true;
+  const pairingCode = await socket.requestPairingCode(number);
+  console.log(`PAIRING_CODE=${pairingCode}`);
+  console.log('On the same phone: WhatsApp > Linked devices > Link a device > Link with phone number instead.');
+}
 setTimeout(() => { console.error('PAIRING_STATUS=TIMEOUT'); process.exit(3); }, 120000);
