@@ -18,6 +18,7 @@ export const config = {
   logLevel: process.env.LOG_LEVEL || 'info',
   ollamaBaseUrl: process.env.OLLAMA_BASE_URL || 'http://127.0.0.1:11434',
   ollamaModel: process.env.OLLAMA_MODEL || 'llama3.2',
+  autoReactEmoji: process.env.AUTO_REACT_EMOJI || '✨',
   nodeEnv: process.env.NODE_ENV || 'development'
 };
 

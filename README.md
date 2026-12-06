@@ -8,7 +8,8 @@ Professional open-source WhatsApp multi-device bot with English replies, one-tim
 
 - Baileys multi-device client with saved sessions and reconnect handling.
 - Stylish pairing UI and manual GitHub Actions pairing test.
-- Commands: `menu`, `help`, `ping`, `alive`, `runtime`, `repo`, `weather`, `wiki`, `country`, `prayer`, `translate`, `ai`, `qr`, `song`, `play`, `groupinfo`, `tagall`, and `link`.
+- Commands: `menu`, `help`, `ping`, `alive`, `runtime`, `repo`, `weather`, `wiki`, `country`, `prayer`, `translate`, `ai`, `qr`, `song`, `play`, `groupinfo`, `tagall`, `link`, `channel`, and `news`.
+- Owner-only toggles: `autoreact on/off`, `autoread on/off`, `autostatus on/off`, `alwaysonline on/off`, `typing on/off`, and `autos`.
 - Public API sources: wttr.in, Wikipedia REST, REST Countries, AlAdhan prayer times and MyMemory translation.
 - Optional open-source AI through a local Ollama server. No AI key is required for `.ai` when Ollama is running.
 - Original SIMX MD branding in `media/`.
@@ -54,3 +55,5 @@ The `.menu`, `.channel`, and `.news` commands show the official SIMX MD channel:
 https://whatsapp.com/channel/0029Vb9FRVV8F2pDezlyrD0q
 
 The bot does not silently copy or auto-forward channel posts. Users can open the channel link and choose to follow or forward content themselves. New commands should be added as tested modules rather than as fake aliases; a large command count is only useful when every command has a real implementation and documented behavior.
+
+The `.vv` view-once bypass command is intentionally not included. The bot will not save or reveal disappearing media without the sender choosing to send it normally.
