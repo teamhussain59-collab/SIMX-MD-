@@ -4,7 +4,7 @@ import P from 'pino';
 import QRCode from 'qrcode';
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
-import { askOllama, country, prayer, translate, weather, wikipedia } from './public-apis.js';
+import { advice, askOllama, country, define, githubLookup, joke, prayer, quote, shortUrl, translate, weather, wikipedia } from './public-apis.js';
 import { loadSettings, saveSettings } from './settings.js';
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -110,7 +110,7 @@ export class SimxBot {
     if (['autoreact', 'autoread', 'autostatus', 'alwaysonline', 'typing'].includes(command)) return this.setAutomation(command, args, message, jid);
     if (command === 'autos' || command === 'automation') return this.reply(jid, `Automation settings:\n${Object.entries(this.settings).map(([key, value]) => `${key}: ${value ? 'ON' : 'OFF'}`).join('\n')}`, message);
     if (command === 'vv') return this.reply(jid, 'The .vv command is not available because it would bypass WhatsApp view-once privacy. Send media normally if you want the bot to process it.', message);
-    const menu = `╭───〔 SIMX MD 〕───╮\n│ Professional WhatsApp bot\n├─ General\n│ ${this.config.prefix}menu  ${this.config.prefix}help  ${this.config.prefix}ping\n│ ${this.config.prefix}alive ${this.config.prefix}runtime ${this.config.prefix}repo\n│ ${this.config.prefix}channel ${this.config.prefix}news\n├─ Free APIs\n│ ${this.config.prefix}weather <city>\n│ ${this.config.prefix}wiki <topic>\n│ ${this.config.prefix}country <name>\n│ ${this.config.prefix}prayer <city>, <country>\n│ ${this.config.prefix}translate <lang> <text>\n│ ${this.config.prefix}qr <text>\n├─ AI / media\n│ ${this.config.prefix}ai <prompt>  ${this.config.prefix}song <query>\n├─ Automation (owner)\n│ ${this.config.prefix}autoreact ${this.config.prefix}autoread\n│ ${this.config.prefix}autostatus ${this.config.prefix}typing\n│ ${this.config.prefix}alwaysonline ${this.config.prefix}autos\n├─ Group tools\n│ ${this.config.prefix}groupinfo ${this.config.prefix}tagall ${this.config.prefix}link\n╰────────────────────╯`;
+    const menu = `╭───〔 SIMX MD 〕───╮\n│ Professional WhatsApp bot\n├─ General\n│ ${this.config.prefix}menu  ${this.config.prefix}help  ${this.config.prefix}ping\n│ ${this.config.prefix}alive ${this.config.prefix}runtime ${this.config.prefix}repo\n│ ${this.config.prefix}channel ${this.config.prefix}news\n├─ Free APIs\n│ ${this.config.prefix}weather ${this.config.prefix}wiki ${this.config.prefix}country\n│ ${this.config.prefix}prayer ${this.config.prefix}translate ${this.config.prefix}define\n│ ${this.config.prefix}joke ${this.config.prefix}quote ${this.config.prefix}advice\n│ ${this.config.prefix}github ${this.config.prefix}shorturl ${this.config.prefix}qr\n├─ AI / media\n│ ${this.config.prefix}ai <prompt>  ${this.config.prefix}song <query>\n├─ Automation (owner)\n│ ${this.config.prefix}autoreact ${this.config.prefix}autoread ${this.config.prefix}autostatus\n│ ${this.config.prefix}typing ${this.config.prefix}alwaysonline ${this.config.prefix}autos\n├─ Group tools\n│ ${this.config.prefix}groupinfo ${this.config.prefix}tagall ${this.config.prefix}link\n╰────────────────────╯`;
     if (command === 'menu' || command === 'help') {
       const channel = 'https://whatsapp.com/channel/0029Vb9FRVV8F2pDezlyrD0q';
       try {
@@ -131,6 +131,12 @@ export class SimxBot {
     if (command === 'prayer') { const [city, countryName] = args.split(',').map((v) => v.trim()); return this.reply(jid, await safe(() => prayer(city, countryName), 'Usage: .prayer <city>, <country>'), message); }
     if (command === 'translate') { const [lang, ...words] = args.split(/\s+/); return this.reply(jid, await safe(() => translate(words.join(' '), lang || 'en'), 'Usage: .translate <language> <text>'), message); }
     if (command === 'ai') return this.reply(jid, await safe(() => askOllama(args, { baseUrl: this.config.ollamaBaseUrl, model: this.config.ollamaModel }), 'Ollama AI is unavailable. Install Ollama and set OLLAMA_MODEL.'), message);
+    if (command === 'define' || command === 'meaning') return this.reply(jid, await safe(() => define(args), 'Usage: .define <word>'), message);
+    if (command === 'joke') return this.reply(jid, await safe(joke, 'Joke API unavailable.'), message);
+    if (command === 'quote') return this.reply(jid, await safe(quote, 'Quote API unavailable.'), message);
+    if (command === 'advice' || command === 'tip') return this.reply(jid, await safe(advice, 'Advice API unavailable.'), message);
+    if (command === 'github' || command === 'gh') return this.reply(jid, await safe(() => githubLookup(args), 'Usage: .github <username>'), message);
+    if (command === 'shorturl' || command === 'short') return this.reply(jid, await safe(() => shortUrl(args), 'Usage: .shorturl <https://...>'), message);
     if (command === 'qr') { const buffer = await QRCode.toBuffer(args || 'SIMX MD'); return this.socket.sendMessage(jid, { image: buffer, caption: 'SIMX MD QR' }, { quoted: message }); }
     if (command === 'song' || command === 'play') return this.reply(jid, `Search result: https://www.youtube.com/results?search_query=${encodeURIComponent(args)}\nDownload only content you own or are licensed to use.`, message);
     if (command === 'groupinfo') return this.groupInfo(jid, message);

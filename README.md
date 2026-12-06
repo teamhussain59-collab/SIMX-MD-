@@ -8,9 +8,9 @@ Professional open-source WhatsApp multi-device bot with English replies, one-tim
 
 - Baileys multi-device client with saved sessions and reconnect handling.
 - Stylish pairing UI and manual GitHub Actions pairing test.
-- Commands: `menu`, `help`, `ping`, `alive`, `runtime`, `repo`, `weather`, `wiki`, `country`, `prayer`, `translate`, `ai`, `qr`, `song`, `play`, `groupinfo`, `tagall`, `link`, `channel`, and `news`.
+- Commands: `menu`, `help`, `ping`, `alive`, `runtime`, `repo`, `weather`, `wiki`, `country`, `prayer`, `translate`, `define`, `joke`, `quote`, `advice`, `github`, `shorturl`, `ai`, `qr`, `song`, `play`, `groupinfo`, `tagall`, `link`, `channel`, and `news`.
 - Owner-only toggles: `autoreact on/off`, `autoread on/off`, `autostatus on/off`, `alwaysonline on/off`, `typing on/off`, and `autos`.
-- Public API sources: wttr.in, Wikipedia REST, REST Countries, AlAdhan prayer times and MyMemory translation.
+- Public API sources: wttr.in, Wikipedia REST, REST Countries, AlAdhan prayer times, MyMemory translation, Dictionary API, Official Joke API, Quotable, Advice Slip, GitHub REST and is.gd.
 - Optional open-source AI through a local Ollama server. No AI key is required for `.ai` when Ollama is running.
 - Original SIMX MD branding in `media/`.
 - `.menu` sends the branded anime menu image and an official View Channel link.

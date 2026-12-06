@@ -36,6 +36,38 @@ export async function translate(text, target = 'en') {
   return data.responseData?.translatedText || 'Translation unavailable.';
 }
 
+export async function define(word) {
+  const rows = await json(`https://api.dictionaryapi.dev/api/v2/entries/en/${encodeURIComponent(word)}`);
+  const meaning = rows[0]?.meanings?.[0];
+  return `${rows[0]?.word}: ${meaning?.partOfSpeech || 'word'} — ${meaning?.definitions?.[0]?.definition || 'No definition found.'}`;
+}
+
+export async function joke() {
+  const data = await json('https://official-joke-api.appspot.com/random_joke');
+  return `${data.setup}\n${data.punchline}`;
+}
+
+export async function quote() {
+  const data = await json('https://api.quotable.io/random');
+  return `“${data.content}” — ${data.author}`;
+}
+
+export async function advice() {
+  const data = await json('https://api.adviceslip.com/advice');
+  return data.slip?.advice || 'No advice available.';
+}
+
+export async function githubLookup(name) {
+  const data = await json(`https://api.github.com/users/${encodeURIComponent(name)}`);
+  return `${data.login}: ${data.bio || 'No bio'}\nRepos: ${data.public_repos}, followers: ${data.followers}\n${data.html_url}`;
+}
+
+export async function shortUrl(url) {
+  const response = await fetch(`https://is.gd/create.php?format=simple&url=${encodeURIComponent(url)}`);
+  if (!response.ok) throw new Error(`Shortener returned ${response.status}`);
+  return response.text();
+}
+
 export async function askOllama(prompt, { baseUrl = 'http://127.0.0.1:11434', model = 'llama3.2' } = {}) {
   const response = await fetch(`${baseUrl.replace(/\/$/, '')}/api/generate`, {
     method: 'POST',
