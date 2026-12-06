@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SIMX MD • Secure Pairing</title>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <main class="shell">
+    <section class="card">
+      <div class="brand"><div class="logo">S</div><div><b>SIMX MD</b><span>WhatsApp Multi-Device</span></div></div>
+      <div class="hero"><div class="eyebrow">PAIR YOUR DEVICE</div><h1>Connect in seconds.</h1><p>Enter your WhatsApp number with country code. The 8-digit code will appear once.</p></div>
+      <form id="pair-form"><label for="number">WhatsApp number</label><input id="number" name="number" inputmode="numeric" autocomplete="tel" placeholder="923001234567" required><button type="submit">Get pairing code <span>→</span></button></form>
+      <div id="result" class="result" hidden></div>
+      <div class="steps"><div><b>1</b><span>Enter your number</span></div><div><b>2</b><span>Open WhatsApp</span></div><div><b>3</b><span>Linked devices → Link with phone number</span></div></div>
+      <footer>Only pair a phone you own. Never share the pairing code.</footer>
+    </section>
+  </main>
+  <script>
+    const form = document.querySelector('#pair-form'); const result = document.querySelector('#result'); const button = form.querySelector('button');
+    form.addEventListener('submit', async (event) => { event.preventDefault(); button.disabled = true; button.textContent = 'Requesting…'; result.hidden = true;
+      try { const response = await fetch('/pair', { method: 'POST', headers: {'content-type':'application/json'}, body: JSON.stringify({number: form.number.value}) }); const data = await response.json(); result.hidden = false; result.className = response.ok ? 'result success' : 'result error'; result.innerHTML = response.ok ? `<small>YOUR PAIRING CODE</small><strong>${data.code}</strong><span>${data.message}</span>` : `<span>${data.error || 'Request failed'}</span>`; } catch { result.hidden = false; result.className = 'result error'; result.textContent = 'Network error. Try again later.'; } finally { button.disabled = false; button.innerHTML = 'Get pairing code <span>→</span>'; }
+    });
+  </script>
+</body>
+</html>
