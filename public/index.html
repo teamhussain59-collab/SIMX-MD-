@@ -10,7 +10,7 @@
 <body>
   <main class="shell">
     <section class="card">
-      <header class="brand"><div class="logo">S</div><div><b>SIMX MD</b><span>PROFESSIONAL WHATSAPP BOT</span></div><div class="live"><i></i> LIVE</div></header>
+      <header class="brand"><div class="logo" id="brand-logo">S</div><div><b id="brand-name">SIMX MD</b><span id="brand-tagline">PROFESSIONAL WHATSAPP BOT</span></div><div class="live"><i></i> LIVE</div></header>
       <div class="hero"><div class="eyebrow">SECURE DEVICE PAIRING</div><h1>Connect<br><em>in seconds.</em></h1><p>Generate a one-time 8-character code and link your own WhatsApp phone safely.</p></div>
       <div class="statusbar"><span class="pulse"></span><span id="status-text">READY TO PAIR</span><span class="status-line"></span><span class="lock">SECURE</span></div>
       <form id="pair-form"><label for="number">WhatsApp number with country code</label><div class="input-wrap"><span>＋</span><input id="number" name="number" inputmode="numeric" autocomplete="tel" placeholder="92 300 1234567" required></div><button type="submit" id="submit">GENERATE PAIRING CODE <span>↗</span></button></form>
@@ -30,6 +30,12 @@
     const copy = document.querySelector('#copy');
     const statusText = document.querySelector('#status-text');
     let timer;
+    fetch('/api/branding').then((response) => response.json()).then(({ branding }) => {
+      if (!branding) return;
+      document.querySelector('#brand-name').textContent = branding.name;
+      document.querySelector('#brand-tagline').textContent = branding.tagline;
+      if (branding.logoFile) document.querySelector('#brand-logo').innerHTML = '<img src="/custom-logo" alt="Bot logo">';
+    }).catch(() => {});
     const showError = (text) => { result.hidden = false; result.className = 'result error'; resultStatus.textContent = 'ERROR'; code.textContent = '--------'; message.textContent = text; copy.hidden = true; };
     form.addEventListener('submit', async (event) => {
       event.preventDefault(); submit.disabled = true; submit.innerHTML = 'REQUESTING CODE <span class="spin">◌</span>'; statusText.textContent = 'CONNECTING'; result.hidden = true;

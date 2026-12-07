@@ -26,6 +26,10 @@ START_BOT=true npm start
 
 The bot is disabled by default. Configure your own `PAIR_NUMBER`, `OWNER_NUMBER`, and session paths in the environment. Never commit `.env`, pairing codes, credentials, cookies, or session data.
 
+## Private branding editor
+
+Set a separate `PAIRING_ADMIN_PASSWORD` in `.env`, then open `/admin` on the pairing server. After login, the owner can edit the bot name, tagline, menu intro, footer, and upload a private PNG/JPG/WEBP logo up to 2 MB. Settings are stored in the protected `DATA_DIR` and are applied to the next `.menu`; the password and owner number are never shown on the public pairing page.
+
 ## Ollama AI
 
 Install Ollama, pull a model, start the local server, and set `OLLAMA_MODEL`:
