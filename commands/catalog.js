@@ -12,7 +12,7 @@ export const commandCatalog = [
     ['autoreact on|off', 'Toggle rate-limited reactions'], ['autoread on|off', 'Toggle read receipts'], ['autostatus on|off', 'Toggle status seen'], ['alwaysonline on|off', 'Toggle online presence'], ['typing on|off', 'Toggle typing presence'], ['autos', 'Show automation settings']
   ]},
   { category: 'Group tools', commands: [
-    ['groupinfo', 'Show group information'], ['tagall', 'Mention group members'], ['link', 'Get group invite link']
+    ['groups', 'Show group command help'], ['groupinfo', 'Show group information'], ['admins', 'List group admins'], ['members', 'List group members'], ['tagall', 'Mention group members'], ['hidetag', 'Mention members without visible tags'], ['add <number>', 'Add a member'], ['remove @user', 'Remove a member'], ['promote @user', 'Promote a member'], ['demote @user', 'Demote an admin'], ['subject <text>', 'Change group subject'], ['setdesc <text>', 'Change group description'], ['open', 'Open group messaging'], ['close', 'Close group messaging'], ['invite', 'Get group invite link'], ['revoke', 'Revoke invite link'], ['leave', 'Leave the group']
   ]}
 ];
 

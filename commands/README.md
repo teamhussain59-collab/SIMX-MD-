@@ -1,12 +1,16 @@
 # SIMX MD Commands
 
-This folder is the command catalog for SIMX MD. Every command listed here is implemented in `src/bot.js` or in its supporting API/settings modules.
+This folder contains the live command catalog and real command modules.
 
-- `catalog.js` is the live catalog used by `.commands`.
-- Add a command to the correct category before exposing it in the menu.
-- Include a real implementation, usage text and error handling.
-- Do not add fake aliases, bulk-message commands, OTP tools, number panels, movie plugins or view-once bypasses.
+## WhatsApp group commands
 
-## Current categories
+Group mutations require the sender to be a group admin. The bot must also have the required admin permission in WhatsApp.
 
-General, Public APIs, AI and media, Owner automation, and Group tools.
+- Read-only: `groups`, `groupinfo`, `admins`, `members`
+- Mentions: `tagall`, `hidetag`
+- Members: `add`, `remove`, `promote`, `demote`
+- Settings: `subject`, `setdesc`, `open`, `close`
+- Invite: `invite`, `revoke`
+- Lifecycle: `leave`
+
+Use `groups` in a group to show usage. Do not use mention commands for spam. The project does not include bulk messaging, OTP forwarding, number panels, or view-once bypasses.

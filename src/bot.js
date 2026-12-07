@@ -8,6 +8,7 @@ import { askOllama, country, define, githubLookup, joke, prayer, quote, shortUrl
 import { loadSettings, saveSettings } from './settings.js';
 import { renderCommandCatalog } from '../commands/catalog.js';
 import { utilityCommand } from '../commands/utilities.js';
+import { groupCommandNames, groupHelp, normalizeTarget } from '../commands/groups.js';
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -101,6 +102,48 @@ export class SimxBot {
     return this.reply(jid, `${command} is now ${this.settings[key] ? 'ON' : 'OFF'}.`, message);
   }
 
+  async groupContext(jid, message, requireAdmin = false) {
+    if (!jid.endsWith('@g.us')) { await this.reply(jid, 'This command works in groups only.', message); return null; }
+    const metadata = await this.socket.groupMetadata(jid);
+    if (requireAdmin && !this.isGroupAdmin(metadata, message.key.participant || message.key.remoteJid)) {
+      await this.reply(jid, 'Only group admins can use this command.', message); return null;
+    }
+    return metadata;
+  }
+
+  isGroupAdmin(metadata, jid) { return Boolean(metadata.participants.find((p) => p.id === jid && (p.admin === 'admin' || p.admin === 'superadmin'))); }
+  targets(args, message) { return [...new Set([...(message.message?.extendedTextMessage?.contextInfo?.mentionedJid || []), ...args.split(/\s+/).map(normalizeTarget).filter(Boolean)])]; }
+
+  async handleGroupCommand(command, args, message, jid) {
+    if (command === 'groups' || command === 'grouphelp') return this.reply(jid, groupHelp(this.config.prefix), message);
+    const readOnly = ['groupinfo', 'admins', 'members'];
+    const metadata = await this.groupContext(jid, message, !readOnly.includes(command));
+    if (!metadata) return;
+    const participants = metadata.participants;
+    if (command === 'groupinfo') return this.reply(jid, `Group: ${metadata.subject}\nMembers: ${participants.length}\nAdmins: ${participants.filter((p) => p.admin).length}\nDescription: ${metadata.desc || 'None'}`, message);
+    if (command === 'admins') return this.reply(jid, participants.filter((p) => p.admin).map((p) => `@${p.id.split('@')[0]}`).join('\n') || 'No admins found.', message);
+    if (command === 'members') return this.reply(jid, participants.map((p, i) => `${i + 1}. ${p.id.split('@')[0]}${p.admin ? ` (${p.admin})` : ''}`).join('\n'), message);
+    if (command === 'tagall' || command === 'hidetag') {
+      const mentions = participants.map((p) => p.id);
+      const text = args || 'Attention everyone!';
+      return this.socket.sendMessage(jid, { text, mentions }, { quoted: message });
+    }
+    if (['add', 'remove', 'promote', 'demote'].includes(command)) {
+      const targets = this.targets(args, message);
+      if (!targets.length) return this.reply(jid, `Usage: ${this.config.prefix}${command} @user`, message);
+      const action = command === 'add' ? 'add' : command === 'remove' ? 'remove' : command;
+      await this.socket.groupParticipantsUpdate(jid, targets, action);
+      return this.reply(jid, `${command} completed for ${targets.length} member(s).`, message);
+    }
+    if (command === 'subject' || command === 'setsubject') { if (!args) return this.reply(jid, `Usage: ${this.config.prefix}subject <text>`, message); await this.socket.groupUpdateSubject(jid, args); return this.reply(jid, 'Group subject updated.', message); }
+    if (command === 'description' || command === 'setdesc') { if (!args) return this.reply(jid, `Usage: ${this.config.prefix}setdesc <text>`, message); await this.socket.groupUpdateDescription(jid, args); return this.reply(jid, 'Group description updated.', message); }
+    if (command === 'open') { await this.socket.groupSettingUpdate(jid, 'not_announcement'); return this.reply(jid, 'Group is open. Members can send messages.', message); }
+    if (command === 'close') { await this.socket.groupSettingUpdate(jid, 'announcement'); return this.reply(jid, 'Group is closed. Only admins can send messages.', message); }
+    if (command === 'invite') { const code = await this.socket.groupInviteCode(jid); return this.reply(jid, `Group invite link: https://chat.whatsapp.com/${code}`, message); }
+    if (command === 'revoke') { const code = await this.socket.groupRevokeInvite(jid); return this.reply(jid, `Invite link revoked. New link: https://chat.whatsapp.com/${code}`, message); }
+    if (command === 'leave') { await this.socket.groupLeave(jid); }
+  }
+
   async handleMessage(message) {
     const text = message.message?.conversation || message.message?.extendedTextMessage?.text || '';
     const jid = message.key.remoteJid;
@@ -109,10 +152,11 @@ export class SimxBot {
     const command = (parts.shift() || '').toLowerCase();
     const args = parts.join(' ').trim();
     const uptime = Math.floor((Date.now() - this.startedAt) / 1000);
+    if (groupCommandNames.includes(command) || command === 'groups' || command === 'grouphelp') return this.handleGroupCommand(command, args, message, jid);
     if (['autoreact', 'autoread', 'autostatus', 'alwaysonline', 'typing'].includes(command)) return this.setAutomation(command, args, message, jid);
     if (command === 'autos' || command === 'automation') return this.reply(jid, `Automation settings:\n${Object.entries(this.settings).map(([key, value]) => `${key}: ${value ? 'ON' : 'OFF'}`).join('\n')}`, message);
     if (command === 'vv') return this.reply(jid, 'The .vv command is not available because it would bypass WhatsApp view-once privacy. Send media normally if you want the bot to process it.', message);
-    const menu = `╭───〔 SIMX MD 〕───╮\n│ Professional WhatsApp bot\n├─ General\n│ ${this.config.prefix}menu  ${this.config.prefix}help  ${this.config.prefix}ping\n│ ${this.config.prefix}alive ${this.config.prefix}runtime ${this.config.prefix}repo\n│ ${this.config.prefix}channel ${this.config.prefix}news\n├─ Free APIs\n│ ${this.config.prefix}weather ${this.config.prefix}wiki ${this.config.prefix}country\n│ ${this.config.prefix}prayer ${this.config.prefix}translate ${this.config.prefix}define\n│ ${this.config.prefix}joke ${this.config.prefix}quote ${this.config.prefix}advice\n│ ${this.config.prefix}github ${this.config.prefix}shorturl ${this.config.prefix}qr\n├─ AI / media\n│ ${this.config.prefix}ai <prompt>  ${this.config.prefix}song <query>\n├─ Automation (owner)\n│ ${this.config.prefix}autoreact ${this.config.prefix}autoread ${this.config.prefix}autostatus\n│ ${this.config.prefix}typing ${this.config.prefix}alwaysonline ${this.config.prefix}autos\n├─ Group tools\n│ ${this.config.prefix}groupinfo ${this.config.prefix}tagall ${this.config.prefix}link\n╰────────────────────╯`;
+    const menu = `╭───〔 SIMX MD 〕───╮\n│ Professional WhatsApp bot\n├─ General\n│ ${this.config.prefix}menu  ${this.config.prefix}help  ${this.config.prefix}ping\n│ ${this.config.prefix}alive ${this.config.prefix}runtime ${this.config.prefix}repo\n│ ${this.config.prefix}channel ${this.config.prefix}news\n├─ Free APIs\n│ ${this.config.prefix}weather ${this.config.prefix}wiki ${this.config.prefix}country\n│ ${this.config.prefix}prayer ${this.config.prefix}translate ${this.config.prefix}define\n│ ${this.config.prefix}joke ${this.config.prefix}quote ${this.config.prefix}advice\n│ ${this.config.prefix}github ${this.config.prefix}shorturl ${this.config.prefix}qr\n├─ AI / media\n│ ${this.config.prefix}ai <prompt>  ${this.config.prefix}song <query>\n├─ Automation (owner)\n│ ${this.config.prefix}autoreact ${this.config.prefix}autoread ${this.config.prefix}autostatus\n│ ${this.config.prefix}typing ${this.config.prefix}alwaysonline ${this.config.prefix}autos\n├─ WhatsApp groups\n│ ${this.config.prefix}groups ${this.config.prefix}groupinfo ${this.config.prefix}admins\n│ ${this.config.prefix}members ${this.config.prefix}tagall ${this.config.prefix}hidetag\n│ ${this.config.prefix}add ${this.config.prefix}remove ${this.config.prefix}promote ${this.config.prefix}demote\n│ ${this.config.prefix}subject ${this.config.prefix}setdesc ${this.config.prefix}open ${this.config.prefix}close\n│ ${this.config.prefix}invite ${this.config.prefix}revoke ${this.config.prefix}leave\n╰────────────────────╯`;
     if (command === 'commands') return this.reply(jid, `SIMX MD COMMAND CATALOG\n${renderCommandCatalog(this.config.prefix)}`, message);
     if (['time', 'date', 'uuid', 'random', 'base64encode', 'base64decode', 'md5', 'sha256', 'lowercase', 'uppercase', 'reverse', 'length'].includes(command)) return this.reply(jid, utilityCommand(command, args), message);
     if (command === 'menu' || command === 'help') {
