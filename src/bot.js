@@ -9,6 +9,7 @@ import { loadSettings, saveSettings } from './settings.js';
 import { renderCommandCatalog } from '../commands/catalog.js';
 import { utilityCommand } from '../commands/utilities.js';
 import { groupCommandNames, groupHelp, normalizeTarget } from '../commands/groups.js';
+import { channelCommandNames, channelHelp, channelKey, channelMetadataText } from '../commands/channels.js';
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -144,6 +145,35 @@ export class SimxBot {
     if (command === 'leave') { await this.socket.groupLeave(jid); }
   }
 
+  async handleChannelCommand(command, args, message, jid) {
+    if (command === 'channelhelp') return this.reply(jid, channelHelp(this.config.prefix), message);
+    if (command === 'channelcreate') {
+      if (!this.isOwner(message)) return this.reply(jid, 'Only the bot owner can create a channel.', message);
+      const [name, description = ''] = args.split('|').map((v) => v.trim());
+      if (!name) return this.reply(jid, `Usage: ${this.config.prefix}channelcreate <name> | <description>`, message);
+      const created = await this.socket.newsletterCreate(name, description);
+      return this.reply(jid, `Channel created.\n${channelMetadataText(created)}`, message);
+    }
+    const [rawKey, ...rest] = args.split(/\s+/);
+    const parsed = channelKey(rawKey);
+    if (!parsed) return this.reply(jid, `Usage: ${this.config.prefix}${command} <channel link or jid>`, message);
+    const metadata = await this.socket.newsletterMetadata(parsed.type, parsed.key);
+    if (!metadata) return this.reply(jid, 'Channel not found or unavailable.', message);
+    const channelJid = metadata.id;
+    if (command === 'channelinfo') return this.reply(jid, channelMetadataText(metadata), message);
+    if (command === 'channelfollow') { await this.socket.newsletterFollow(channelJid); return this.reply(jid, 'Channel followed successfully.', message); }
+    if (command === 'channelunfollow') { await this.socket.newsletterUnfollow(channelJid); return this.reply(jid, 'Channel unfollowed successfully.', message); }
+    if (command === 'channelmute') { await this.socket.newsletterMute(channelJid); return this.reply(jid, 'Channel updates muted.', message); }
+    if (command === 'channelunmute') { await this.socket.newsletterUnmute(channelJid); return this.reply(jid, 'Channel updates unmuted.', message); }
+    if (command === 'channelsubscribers') { const data = await this.socket.newsletterSubscribers(channelJid); return this.reply(jid, `Subscribers: ${data.subscribers}`, message); }
+    if (command === 'channelreact') {
+      const serverId = rest[0]; const reaction = rest[1] || '👍';
+      if (!serverId) return this.reply(jid, `Usage: ${this.config.prefix}channelreact <channel> <server message id> <emoji>`, message);
+      await this.socket.newsletterReactMessage(channelJid, serverId, reaction);
+      return this.reply(jid, `Reacted ${reaction} to channel post ${serverId}.`, message);
+    }
+  }
+
   async handleMessage(message) {
     const text = message.message?.conversation || message.message?.extendedTextMessage?.text || '';
     const jid = message.key.remoteJid;
@@ -152,6 +182,7 @@ export class SimxBot {
     const command = (parts.shift() || '').toLowerCase();
     const args = parts.join(' ').trim();
     const uptime = Math.floor((Date.now() - this.startedAt) / 1000);
+    if (channelCommandNames.includes(command)) return this.handleChannelCommand(command, args, message, jid);
     if (groupCommandNames.includes(command) || command === 'groups' || command === 'grouphelp') return this.handleGroupCommand(command, args, message, jid);
     if (['autoreact', 'autoread', 'autostatus', 'alwaysonline', 'typing'].includes(command)) return this.setAutomation(command, args, message, jid);
     if (command === 'autos' || command === 'automation') return this.reply(jid, `Automation settings:\n${Object.entries(this.settings).map(([key, value]) => `${key}: ${value ? 'ON' : 'OFF'}`).join('\n')}`, message);

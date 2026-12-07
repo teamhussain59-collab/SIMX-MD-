@@ -3,25 +3,45 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>SIMX MD • Secure Pairing</title>
+  <meta name="theme-color" content="#07101d">
+  <title>SIMX MD · Pair Device</title>
   <link rel="stylesheet" href="/styles.css">
 </head>
 <body>
   <main class="shell">
     <section class="card">
-      <div class="brand"><div class="logo">S</div><div><b>SIMX MD</b><span>WhatsApp Multi-Device</span></div></div>
-      <div class="hero"><div class="eyebrow">PAIR YOUR DEVICE</div><h1>Connect in seconds.</h1><p>Enter your WhatsApp number with country code. The 8-digit code will appear once.</p></div>
-      <form id="pair-form"><label for="number">WhatsApp number</label><input id="number" name="number" inputmode="numeric" autocomplete="tel" placeholder="923001234567" required><button type="submit">Get pairing code <span>→</span></button></form>
-      <div id="result" class="result" hidden></div>
-      <div class="steps"><div><b>1</b><span>Enter your number</span></div><div><b>2</b><span>Open WhatsApp</span></div><div><b>3</b><span>Linked devices → Link with phone number</span></div></div>
-      <footer>Only pair a phone you own. Never share the pairing code.</footer>
+      <header class="brand"><div class="logo">S</div><div><b>SIMX MD</b><span>PROFESSIONAL WHATSAPP BOT</span></div><div class="live"><i></i> LIVE</div></header>
+      <div class="hero"><div class="eyebrow">SECURE DEVICE PAIRING</div><h1>Connect<br><em>in seconds.</em></h1><p>Generate a one-time 8-character code and link your own WhatsApp phone safely.</p></div>
+      <div class="statusbar"><span class="pulse"></span><span id="status-text">READY TO PAIR</span><span class="status-line"></span><span class="lock">SECURE</span></div>
+      <form id="pair-form"><label for="number">WhatsApp number with country code</label><div class="input-wrap"><span>＋</span><input id="number" name="number" inputmode="numeric" autocomplete="tel" placeholder="92 319 4997157" required></div><button type="submit" id="submit">GENERATE PAIRING CODE <span>↗</span></button></form>
+      <section id="result" class="result" hidden><div class="result-head"><small>YOUR ONE-TIME CODE</small><span id="result-status">CODE READY</span></div><strong id="pair-code">--------</strong><p id="result-message">Enter this code on the same WhatsApp phone.</p><button class="copy" id="copy" type="button">COPY CODE</button></section>
+      <section class="steps"><div class="step"><b>01</b><div><strong>Enter your number</strong><span>Use the phone you own</span></div></div><div class="step"><b>02</b><div><strong>Open WhatsApp</strong><span>Settings → Linked devices</span></div></div><div class="step"><b>03</b><div><strong>Link with phone number</strong><span>Tap ⋮ and enter the code</span></div></div></section>
+      <footer><span>●</span> Your code expires quickly. Never share it with anyone.</footer>
     </section>
   </main>
   <script>
-    const form = document.querySelector('#pair-form'); const result = document.querySelector('#result'); const button = form.querySelector('button');
-    form.addEventListener('submit', async (event) => { event.preventDefault(); button.disabled = true; button.textContent = 'Requesting…'; result.hidden = true;
-      try { const response = await fetch('/pair', { method: 'POST', headers: {'content-type':'application/json'}, body: JSON.stringify({number: form.number.value}) }); const data = await response.json(); result.hidden = false; result.className = response.ok ? 'result success' : 'result error'; result.innerHTML = response.ok ? `<small>YOUR PAIRING CODE</small><strong>${data.code}</strong><span>${data.message}</span>` : `<span>${data.error || 'Request failed'}</span>`; } catch { result.hidden = false; result.className = 'result error'; result.textContent = 'Network error. Try again later.'; } finally { button.disabled = false; button.innerHTML = 'Get pairing code <span>→</span>'; }
+    const form = document.querySelector('#pair-form');
+    const input = document.querySelector('#number');
+    const submit = document.querySelector('#submit');
+    const result = document.querySelector('#result');
+    const code = document.querySelector('#pair-code');
+    const message = document.querySelector('#result-message');
+    const resultStatus = document.querySelector('#result-status');
+    const copy = document.querySelector('#copy');
+    const statusText = document.querySelector('#status-text');
+    let timer;
+    const showError = (text) => { result.hidden = false; result.className = 'result error'; resultStatus.textContent = 'ERROR'; code.textContent = '--------'; message.textContent = text; copy.hidden = true; };
+    form.addEventListener('submit', async (event) => {
+      event.preventDefault(); submit.disabled = true; submit.innerHTML = 'REQUESTING CODE <span class="spin">◌</span>'; statusText.textContent = 'CONNECTING'; result.hidden = true;
+      try {
+        const response = await fetch('/pair', { method: 'POST', headers: {'content-type':'application/json'}, body: JSON.stringify({ number: input.value }) });
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.error || 'Pairing request failed.');
+        result.hidden = false; result.className = 'result success'; resultStatus.textContent = 'CODE READY'; code.textContent = data.code || '--------'; message.textContent = data.message || 'On WhatsApp: Linked devices → Link with phone number instead.'; copy.hidden = false; statusText.textContent = 'CODE READY';
+        clearTimeout(timer); timer = setTimeout(() => { resultStatus.textContent = 'EXPIRED'; statusText.textContent = 'READY TO PAIR'; message.textContent = 'The code expired. Request a new code only when ready.'; copy.hidden = true; }, 115000);
+      } catch (error) { showError(error.message); statusText.textContent = 'TRY AGAIN'; } finally { submit.disabled = false; submit.innerHTML = 'GENERATE PAIRING CODE <span>↗</span>'; }
     });
+    copy.addEventListener('click', async () => { await navigator.clipboard?.writeText(code.textContent); copy.textContent = 'COPIED'; setTimeout(() => { copy.textContent = 'COPY CODE'; }, 1400); });
   </script>
 </body>
 </html>
