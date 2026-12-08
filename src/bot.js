@@ -11,6 +11,7 @@ import { utilityCommand, utilityCommands } from '../commands/utilities.js';
 import { groupCommandNames, groupHelp, normalizeTarget } from '../commands/groups.js';
 import { channelCommandNames, channelHelp, channelKey, channelMetadataText } from '../commands/channels.js';
 import { loadBranding } from './branding.js';
+import { downloadCommandNames, downloadInfo, fetchDownload } from '../commands/downloads.js';
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -184,6 +185,15 @@ export class SimxBot {
     const args = parts.join(' ').trim();
     const uptime = Math.floor((Date.now() - this.startedAt) / 1000);
     if (channelCommandNames.includes(command)) return this.handleChannelCommand(command, args, message, jid);
+    if (downloadCommandNames.includes(command)) {
+      if (command === 'downloadinfo') return this.reply(jid, await safe(() => downloadInfo(args), 'Usage: .downloadinfo <https://direct-file-url>'), message);
+      const mode = command === 'downloadimage' ? 'image' : command === 'downloadaudio' ? 'audio' : command === 'downloadvideo' ? 'video' : 'download';
+      try {
+        const file = await fetchDownload(args, mode);
+        const payload = mode === 'image' ? { image: file.buffer, mimetype: file.type, caption: `Downloaded: ${file.name}` } : mode === 'audio' ? { audio: file.buffer, mimetype: file.type, fileName: file.name, ptt: false } : mode === 'video' ? { video: file.buffer, mimetype: file.type, caption: `Downloaded: ${file.name}` } : { document: file.buffer, mimetype: file.type, fileName: file.name };
+        return this.socket.sendMessage(jid, payload, { quoted: message });
+      } catch (error) { return this.reply(jid, `Download failed: ${error.message}`, message); }
+    }
     if (groupCommandNames.includes(command) || command === 'groups' || command === 'grouphelp') return this.handleGroupCommand(command, args, message, jid);
     if (['autoreact', 'autoread', 'autostatus', 'alwaysonline', 'typing'].includes(command)) return this.setAutomation(command, args, message, jid);
     if (command === 'autos' || command === 'automation') return this.reply(jid, `Automation settings:\n${Object.entries(this.settings).map(([key, value]) => `${key}: ${value ? 'ON' : 'OFF'}`).join('\n')}`, message);
