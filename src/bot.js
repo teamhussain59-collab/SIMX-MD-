@@ -13,8 +13,6 @@ import { channelCommandNames, channelHelp, channelKey, channelMetadataText } fro
 import { loadBranding } from './branding.js';
 import { downloadCommandNames, downloadInfo, fetchDownload } from '../commands/downloads.js';
 
-const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
-
 export class SimxBot {
   constructor({ config, sessionPath }) {
     this.config = config;
@@ -24,6 +22,8 @@ export class SimxBot {
     this.lastError = null;
     this.startedAt = Date.now();
     this.reconnectTimer = null;
+    this.connectionReady = null;
+    this.pairingInFlight = null;
     this.settingsFile = path.join(config.dataDir, 'settings.json');
     this.settings = { autoReact: false, autoRead: false, autoStatus: false, alwaysOnline: false, typing: false };
     this.reactionTimes = new Map();
@@ -33,12 +33,27 @@ export class SimxBot {
   getStatus() { return this.status; }
 
   async requestPairingCode(number) {
-    if (!this.socket) await this.start({ pairingOnly: true });
-    if (this.status === 'CONNECTED') throw new Error('Already connected.');
-    await sleep(2500);
-    const code = await this.socket.requestPairingCode(number);
-    this.status = 'PAIRING_CODE_READY';
-    return code;
+    const phoneNumber = String(number || '').replace(/\D/g, '');
+    if (!/^\d{8,15}$/.test(phoneNumber)) throw new Error('Use a valid WhatsApp number with country code.');
+    if (this.status === 'CONNECTED') throw new Error('This number is already connected.');
+    if (this.pairingInFlight) return this.pairingInFlight;
+    this.pairingInFlight = (async () => {
+      if (!this.socket || this.status === 'DISCONNECTED' || this.status === 'STOPPED') await this.start({ pairingOnly: true });
+      await this.connectionReady;
+      await this.waitForSocketReady();
+      const code = await this.socket.requestPairingCode(phoneNumber);
+      this.status = 'PAIRING_CODE_READY';
+      return code;
+    })();
+    try { return await this.pairingInFlight; } finally { this.pairingInFlight = null; }
+  }
+
+  async waitForSocketReady(timeoutMs = 15_000) {
+    if (!this.socket?.waitForSocketOpen) throw new Error('WhatsApp socket is unavailable. Please try again.');
+    await Promise.race([
+      this.socket.waitForSocketOpen(),
+      new Promise((_, reject) => setTimeout(() => reject(new Error('WhatsApp connection did not become ready. Please try again.')), timeoutMs))
+    ]);
   }
 
   async start({ pairingOnly = false } = {}) {
@@ -46,13 +61,17 @@ export class SimxBot {
     const { state, saveCreds } = await useMultiFileAuthState(this.sessionPath);
     const { version } = await fetchLatestBaileysVersion();
     this.status = 'CONNECTING';
+    this.connectionReady = new Promise((resolve, reject) => { this.resolveConnectionReady = resolve; this.rejectConnectionReady = reject; });
     this.socket = makeWASocket({ version, auth: state, printQRInTerminal: false, logger: this.logger, browser: ['SIMX MD', 'Chrome', '1.0.0'], markOnlineOnConnect: false });
     this.socket.ev.on('creds.update', saveCreds);
     this.socket.ev.on('connection.update', ({ connection, lastDisconnect }) => {
-      if (connection === 'open') { this.status = 'CONNECTED'; this.lastError = null; if (this.settings.alwaysOnline) this.socket.sendPresenceUpdate('available').catch(() => {}); }
+      if (connection === 'open') { this.status = 'CONNECTED'; this.lastError = null; this.resolveConnectionReady?.(); if (this.settings.alwaysOnline) this.socket.sendPresenceUpdate('available').catch(() => {}); }
+      if (connection === 'connecting') this.resolveConnectionReady?.();
       if (connection === 'close') {
         this.status = 'DISCONNECTED';
         this.lastError = lastDisconnect?.error?.message || 'Connection closed';
+        this.rejectConnectionReady?.(new Error(this.lastError));
+        this.socket = null;
         const code = new Boom(lastDisconnect?.error)?.output?.statusCode;
         if (code !== DisconnectReason.loggedOut && !pairingOnly) this.scheduleReconnect();
       }
