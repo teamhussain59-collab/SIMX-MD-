@@ -23,6 +23,7 @@ export class SimxBot {
     this.startedAt = Date.now();
     this.reconnectTimer = null;
     this.connectionReady = null;
+    this.pairingReady = null;
     this.pairingInFlight = null;
     this.settingsFile = path.join(config.dataDir, 'settings.json');
     this.settings = { autoReact: false, autoRead: false, autoStatus: false, alwaysOnline: false, typing: false };
@@ -39,8 +40,7 @@ export class SimxBot {
     if (this.pairingInFlight) return this.pairingInFlight;
     this.pairingInFlight = (async () => {
       if (!this.socket || this.status === 'DISCONNECTED' || this.status === 'STOPPED') await this.start({ pairingOnly: true });
-      await this.connectionReady;
-      await this.waitForSocketReady();
+      await this.waitForPairingReady();
       const code = await this.socket.requestPairingCode(phoneNumber);
       this.status = 'PAIRING_CODE_READY';
       return code;
@@ -56,12 +56,22 @@ export class SimxBot {
     ]);
   }
 
+  async waitForPairingReady(timeoutMs = 15_000) {
+    if (!this.pairingReady) throw new Error('WhatsApp pairing is unavailable. Please try again.');
+    await Promise.race([
+      this.pairingReady,
+      new Promise((_, reject) => setTimeout(() => reject(new Error('WhatsApp pairing did not become ready. Please try again.')), timeoutMs))
+    ]);
+  }
+
   async start({ pairingOnly = false } = {}) {
     this.settings = await loadSettings(this.settingsFile);
     const { state, saveCreds } = await useMultiFileAuthState(this.sessionPath);
-    const { version } = await fetchLatestBaileysVersion();
+    const { version, isLatest } = await fetchLatestBaileysVersion();
     this.status = 'CONNECTING';
     this.connectionReady = new Promise((resolve, reject) => { this.resolveConnectionReady = resolve; this.rejectConnectionReady = reject; });
+    this.pairingReady = new Promise((resolve, reject) => { this.resolvePairingReady = resolve; this.rejectPairingReady = reject; });
+    this.logger.info({ version, isLatest }, 'using WhatsApp Web protocol version');
     this.socket = makeWASocket({
       version,
       auth: state,
@@ -74,7 +84,8 @@ export class SimxBot {
       if (events['creds.update']) await saveCreds();
       const update = events['connection.update'];
       if (update) {
-        const { connection, lastDisconnect, isNewLogin } = update;
+        const { connection, lastDisconnect, isNewLogin, qr } = update;
+        if (qr) this.resolvePairingReady?.();
         if (isNewLogin) this.status = 'PAIRING_ACCEPTED';
         if (connection === 'open') {
           this.status = 'CONNECTED';
@@ -90,6 +101,7 @@ export class SimxBot {
           this.lastError = error?.message || 'Connection closed';
           this.logger.warn({ code, isNewLogin, error: this.lastError }, 'WhatsApp connection closed');
           this.rejectConnectionReady?.(new Error(this.lastError));
+          this.rejectPairingReady?.(new Error(this.lastError));
           this.socket = null;
           // WhatsApp intentionally closes the old socket with 515 after a
           // successful phone-number pairing. Reconnect immediately using the
