@@ -26,6 +26,16 @@ START_BOT=true npm start
 
 The bot is disabled by default. Configure your own `PAIR_NUMBER`, `OWNER_NUMBER`, and session paths in the environment. Never commit `.env`, pairing codes, credentials, cookies, or session data.
 
+## Railway deployment
+
+1. Create a new Railway project and choose **Deploy from GitHub Repo**.
+2. Select `teamhussain59-collab/SIMX-MD-` and deploy the `main` branch. The included `railway.json` starts the service with `npm start` and checks `/health`.
+3. Add these Railway variables: `START_BOT=false`, `PAIRING_PAGE_PASSWORD` (a long random value), `NODE_ENV=production`, `SESSION_DIR=/data/sessions`, and `DATA_DIR=/data/data`.
+4. Add a Railway Volume mounted at `/data`. This is required to preserve WhatsApp sessions, user profiles, editor passwords and branding across redeploys.
+5. Generate a public Railway domain, open it, and use the public pairing page. Users can self-pair without owner approval.
+
+Do not set `START_BOT=true` for public self-pairing unless you intentionally configure a private owner pairing flow. Railway supplies `PORT` automatically; do not hard-code a production port.
+
 ## Public multi-user profiles
 
 Every successful pairing creates an isolated user profile under `DATA_DIR/users/<number>` and a separate session under `SESSION_DIR/users/<number>`. The pairing response shows a random permanent editor password and private `/admin?user=<number>` link. Users can edit only their own bot name, tagline, menu intro, footer, owner display and PNG/JPG/WEBP logo up to 2 MB. The real WhatsApp owner identity remains the paired account; the owner display field is cosmetic only.
