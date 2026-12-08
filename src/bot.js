@@ -7,7 +7,7 @@ import path from 'node:path';
 import { askOllama, country, define, githubLookup, joke, prayer, quote, shortUrl, translate, weather, wikipedia } from './public-apis.js';
 import { loadSettings, saveSettings } from './settings.js';
 import { renderCommandCatalog } from '../commands/catalog.js';
-import { utilityCommand } from '../commands/utilities.js';
+import { utilityCommand, utilityCommands } from '../commands/utilities.js';
 import { groupCommandNames, groupHelp, normalizeTarget } from '../commands/groups.js';
 import { channelCommandNames, channelHelp, channelKey, channelMetadataText } from '../commands/channels.js';
 import { loadBranding } from './branding.js';
@@ -191,7 +191,7 @@ export class SimxBot {
     const branding = await loadBranding(this.config.dataDir);
     const menu = `╭───〔 ${branding.name} 〕───╮\n│ ${branding.intro}\n├─ General\n│ ${this.config.prefix}menu  ${this.config.prefix}help  ${this.config.prefix}ping\n│ ${this.config.prefix}alive ${this.config.prefix}runtime ${this.config.prefix}repo\n│ ${this.config.prefix}channel ${this.config.prefix}news\n├─ Free APIs\n│ ${this.config.prefix}weather ${this.config.prefix}wiki ${this.config.prefix}country\n│ ${this.config.prefix}prayer ${this.config.prefix}translate ${this.config.prefix}define\n│ ${this.config.prefix}joke ${this.config.prefix}quote ${this.config.prefix}advice\n│ ${this.config.prefix}github ${this.config.prefix}shorturl ${this.config.prefix}qr\n├─ AI / media\n│ ${this.config.prefix}ai <prompt>  ${this.config.prefix}song <query>\n├─ Automation (owner)\n│ ${this.config.prefix}autoreact ${this.config.prefix}autoread ${this.config.prefix}autostatus\n│ ${this.config.prefix}typing ${this.config.prefix}alwaysonline ${this.config.prefix}autos\n├─ WhatsApp groups\n│ ${this.config.prefix}groups ${this.config.prefix}groupinfo ${this.config.prefix}admins\n│ ${this.config.prefix}members ${this.config.prefix}tagall ${this.config.prefix}hidetag\n│ ${this.config.prefix}add ${this.config.prefix}remove ${this.config.prefix}promote ${this.config.prefix}demote\n│ ${this.config.prefix}subject ${this.config.prefix}setdesc ${this.config.prefix}open ${this.config.prefix}close\n│ ${this.config.prefix}invite ${this.config.prefix}revoke ${this.config.prefix}leave\n╰────────────────────╯\n${branding.menuFooter}`;
     if (command === 'commands') return this.reply(jid, `SIMX MD COMMAND CATALOG\n${renderCommandCatalog(this.config.prefix)}`, message);
-    if (['time', 'date', 'uuid', 'random', 'base64encode', 'base64decode', 'md5', 'sha256', 'lowercase', 'uppercase', 'reverse', 'length'].includes(command)) return this.reply(jid, utilityCommand(command, args), message);
+    if (utilityCommands.some(([name]) => name.split(' ')[0] === command)) return this.reply(jid, utilityCommand(command, args), message);
     if (command === 'menu' || command === 'help') {
       const channel = 'https://whatsapp.com/channel/0029Vb9FRVV8F2pDezlyrD0q';
       try {

@@ -10,4 +10,12 @@ test('utility commands perform real transformations', () => {
   assert.equal(utilityCommand('base64decode', utilityCommand('base64encode', 'hello')), 'hello');
   assert.match(utilityCommand('sha256', 'hello'), /^[a-f0-9]{64}$/);
   assert.match(utilityCommand('uuid'), /^[0-9a-f-]{36}$/);
+  assert.equal(utilityCommand('titlecase', 'simx md bot'), 'Simx Md Bot');
+  assert.equal(utilityCommand('slugify', 'SIMX MD Bot!'), 'simx-md-bot');
+  assert.equal(utilityCommand('wordcount', 'one two three'), 'Words: 3');
+  assert.equal(utilityCommand('jsonminify', '{ "name": "SIMX MD" }'), '{"name":"SIMX MD"}');
+  assert.equal(utilityCommand('jsonpretty', '{"ok":true}'), '{\n  "ok": true\n}');
+  assert.equal(utilityCommand('factorial', '5'), '120');
+  assert.equal(utilityCommand('isprime', '17'), 'Prime number');
+  assert.equal(utilityCommand('square', '12'), '144');
 });
