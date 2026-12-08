@@ -26,4 +26,11 @@ test('utility commands perform real transformations', () => {
   assert.equal(utilityCommand('palindrome', 'Never odd or even'), 'Palindrome');
   assert.equal(utilityCommand('initials', 'SIMX MD Bot'), 'SMB');
   assert.equal(utilityCommand('unique', 'one two one'), 'one two');
+  assert.equal(utilityCommand('sqrt', '81'), '9');
+  assert.equal(utilityCommand('pow', '2 8'), '256');
+  assert.equal(utilityCommand('clamp', '15 0 10'), '10');
+  assert.equal(utilityCommand('vowels', 'SIMX MD'), 'Vowels: 1');
+  assert.equal(utilityCommand('dedupechars', 'banana'), 'ban');
+  assert.equal(utilityCommand('charcode', 'A'), '65');
+  assert.equal(utilityCommand('datediff', '2026-01-01 2026-01-11'), '10');
 });
