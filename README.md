@@ -26,9 +26,9 @@ START_BOT=true npm start
 
 The bot is disabled by default. Configure your own `PAIR_NUMBER`, `OWNER_NUMBER`, and session paths in the environment. Never commit `.env`, pairing codes, credentials, cookies, or session data.
 
-## Private branding editor
+## Public multi-user profiles
 
-Set a separate `PAIRING_ADMIN_PASSWORD` in `.env`, then open `/admin` on the pairing server. After login, the owner can edit the bot name, tagline, menu intro, footer, and upload a private PNG/JPG/WEBP logo up to 2 MB. Settings are stored in the protected `DATA_DIR` and are applied to the next `.menu`; the password and owner number are never shown on the public pairing page.
+Every successful pairing creates an isolated user profile under `DATA_DIR/users/<number>` and a separate session under `SESSION_DIR/users/<number>`. The pairing response shows a random permanent editor password and private `/admin?user=<number>` link. Users can edit only their own bot name, tagline, menu intro, footer, owner display and PNG/JPG/WEBP logo up to 2 MB. The real WhatsApp owner identity remains the paired account; the owner display field is cosmetic only.
 
 ## Ollama AI
 

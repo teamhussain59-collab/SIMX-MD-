@@ -44,7 +44,9 @@ test('admin branding editor requires password and saves private settings', async
   await withServer({ config: { dataDir, pairingAdminPassword: 'correct-password' }, getStatus: () => 'TEST', requestPairingCode: async () => 'AB12CD34' }, async (port) => {
     const denied = await fetch(`http://127.0.0.1:${port}/api/admin/branding`);
     assert.equal(denied.status, 401);
-    const login = await fetch(`http://127.0.0.1:${port}/api/admin/login`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ password: 'correct-password' }) });
+    const pairing = await fetch(`http://127.0.0.1:${port}/pair`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ number: '923001234568' }) });
+    const account = await pairing.json();
+    const login = await fetch(`http://127.0.0.1:${port}/api/admin/login`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ userId: account.userId, password: account.editorPassword }) });
     const { token } = await login.json();
     const saved = await fetch(`http://127.0.0.1:${port}/api/admin/branding`, { method: 'POST', headers: { 'content-type': 'application/json', 'x-admin-token': token }, body: JSON.stringify({ branding: { name: 'My Bot', intro: 'My custom menu' } }) });
     assert.equal(saved.status, 200);

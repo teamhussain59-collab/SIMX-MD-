@@ -14,7 +14,7 @@
       <div class="hero"><div class="eyebrow">SECURE DEVICE PAIRING</div><h1>Connect<br><em>in seconds.</em></h1><p>Generate a one-time 8-character code and link your own WhatsApp phone safely.</p></div>
       <div class="statusbar"><span class="pulse"></span><span id="status-text">READY TO PAIR</span><span class="status-line"></span><span class="lock">SECURE</span></div>
       <form id="pair-form"><label for="number">WhatsApp number with country code</label><div class="input-wrap"><span>＋</span><input id="number" name="number" inputmode="numeric" autocomplete="tel" placeholder="92 300 1234567" required></div><button type="submit" id="submit">GENERATE PAIRING CODE <span>↗</span></button></form>
-      <section id="result" class="result" hidden><div class="result-head"><small>YOUR ONE-TIME CODE</small><span id="result-status">CODE READY</span></div><strong id="pair-code">--------</strong><p id="result-message">Enter this code on the same WhatsApp phone.</p><button class="copy" id="copy" type="button">COPY CODE</button></section>
+      <section id="result" class="result" hidden><div class="result-head"><small>YOUR ONE-TIME CODE</small><span id="result-status">CODE READY</span></div><strong id="pair-code">--------</strong><p id="result-message">Enter this code on the same WhatsApp phone.</p><button class="copy" id="copy" type="button">COPY CODE</button><div id="editor-access" class="editor-access" hidden><small>YOUR PRIVATE EDITOR ACCESS</small><b id="editor-password">--------</b><a id="editor-link" href="/admin">OPEN YOUR BOT EDITOR ↗</a><span>Save this password. It controls only your bot profile.</span></div></section>
       <section class="steps"><div class="step"><b>01</b><div><strong>Enter your number</strong><span>Use the phone you own</span></div></div><div class="step"><b>02</b><div><strong>Open WhatsApp</strong><span>Settings → Linked devices</span></div></div><div class="step"><b>03</b><div><strong>Link with phone number</strong><span>Tap ⋮ and enter the code</span></div></div></section>
       <footer><span>●</span> Your code expires quickly. Never share it with anyone.</footer>
     </section>
@@ -29,6 +29,9 @@
     const resultStatus = document.querySelector('#result-status');
     const copy = document.querySelector('#copy');
     const statusText = document.querySelector('#status-text');
+    const editorAccess = document.querySelector('#editor-access');
+    const editorPassword = document.querySelector('#editor-password');
+    const editorLink = document.querySelector('#editor-link');
     let timer;
     fetch('/api/branding').then((response) => response.json()).then(({ branding }) => {
       if (!branding) return;
@@ -43,7 +46,7 @@
         const response = await fetch('/pair', { method: 'POST', headers: {'content-type':'application/json'}, body: JSON.stringify({ number: input.value }) });
         const data = await response.json();
         if (!response.ok) throw new Error(data.error || 'Pairing request failed.');
-        result.hidden = false; result.className = 'result success'; resultStatus.textContent = 'CODE READY'; code.textContent = data.code || '--------'; message.textContent = data.message || 'On WhatsApp: Linked devices → Link with phone number instead.'; copy.hidden = false; statusText.textContent = 'CODE READY';
+        result.hidden = false; result.className = 'result success'; resultStatus.textContent = 'CODE READY'; code.textContent = data.code || '--------'; message.textContent = data.message || 'On WhatsApp: Linked devices → Link with phone number instead.'; copy.hidden = false; statusText.textContent = 'CODE READY'; editorPassword.textContent = data.editorPassword || '--------'; editorLink.href = data.editorUrl || '/admin'; editorAccess.hidden = !data.editorPassword;
         clearTimeout(timer); timer = setTimeout(() => { resultStatus.textContent = 'EXPIRED'; statusText.textContent = 'READY TO PAIR'; message.textContent = 'The code expired. Request a new code only when ready.'; copy.hidden = true; }, 115000);
       } catch (error) { showError(error.message); statusText.textContent = 'TRY AGAIN'; } finally { submit.disabled = false; submit.innerHTML = 'GENERATE PAIRING CODE <span>↗</span>'; }
     });

@@ -197,7 +197,12 @@ export class SimxBot {
       try {
         const imagePath = branding.logoFile ? path.join(this.config.dataDir, branding.logoFile) : path.resolve('media/simx-md-menu.png');
         const image = await readFile(imagePath);
-        return this.socket.sendMessage(jid, { image, caption: `${menu}\n\n📢 Official channel: ${channel}\nTap the link to view and follow.` }, { quoted: message });
+        await this.socket.sendMessage(jid, { image, caption: `${menu}\n\n📢 Official channel: ${channel}\nTap the link to view and follow.` }, { quoted: message });
+        try {
+          const audio = await readFile(path.resolve('media/simx-md-attitude.mp3'));
+          await this.socket.sendMessage(jid, { audio, mimetype: 'audio/mpeg', fileName: 'simx-md-attitude.mp3', ptt: false }, { quoted: message });
+        } catch { /* Optional branding audio is skipped when the asset is unavailable. */ }
+        return;
       } catch {
         return this.reply(jid, `${menu}\n\nOfficial channel: ${channel}`, message);
       }
