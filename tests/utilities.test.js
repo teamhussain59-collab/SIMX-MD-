@@ -18,4 +18,12 @@ test('utility commands perform real transformations', () => {
   assert.equal(utilityCommand('factorial', '5'), '120');
   assert.equal(utilityCommand('isprime', '17'), 'Prime number');
   assert.equal(utilityCommand('square', '12'), '144');
+  assert.equal(utilityCommand('sum', '1 2 3'), '6');
+  assert.equal(utilityCommand('average', '2,4,6'), '4');
+  assert.equal(utilityCommand('gcd', '18 24'), '6');
+  assert.equal(utilityCommand('binaryencode', '10'), '1010');
+  assert.equal(utilityCommand('binarydecode', '1010'), '10');
+  assert.equal(utilityCommand('palindrome', 'Never odd or even'), 'Palindrome');
+  assert.equal(utilityCommand('initials', 'SIMX MD Bot'), 'SMB');
+  assert.equal(utilityCommand('unique', 'one two one'), 'one two');
 });

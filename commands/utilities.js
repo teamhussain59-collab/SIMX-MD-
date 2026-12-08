@@ -6,6 +6,8 @@ function titleCase(value) { return value.toLowerCase().replace(/\b\w/g, (letter)
 function slugify(value) { return value.toLowerCase().trim().replace(/[^\w\s-]/g, '').replace(/[\s_-]+/g, '-').replace(/^-+|-+$/g, ''); }
 function factorial(value) { if (!Number.isInteger(value) || value < 0 || value > 170) throw new Error('Use an integer from 0 to 170.'); return String(Array.from({ length: value }, (_, i) => i + 1).reduce((a, b) => a * b, 1)); }
 function isPrime(value) { if (!Number.isInteger(value) || value < 2) return false; for (let i = 2; i <= Math.sqrt(value); i += 1) if (value % i === 0) return false; return true; }
+function nums(args, usage) { const values = requireArgs(args, usage).split(/[ ,]+/).map(Number); if (values.some((v) => !Number.isFinite(v))) throw new Error(`Usage: ${usage}`); return values; }
+function gcd(a, b) { while (b) [a, b] = [b, a % b]; return Math.abs(a); }
 
 export function utilityCommand(name, args = '') {
   const text = String(args || '');
@@ -40,6 +42,34 @@ export function utilityCommand(name, args = '') {
     case 'isprime': return isPrime(safeNumber(args, '.isprime <integer>')) ? 'Prime number' : 'Not a prime number';
     case 'square': return String(safeNumber(args, '.square <number>') ** 2);
     case 'cuberoot': return String(Math.cbrt(safeNumber(args, '.cuberoot <number>')));
+    case 'sum': return String(nums(args, '.sum <numbers>').reduce((a, b) => a + b, 0));
+    case 'average': { const values = nums(args, '.average <numbers>'); return String(values.reduce((a, b) => a + b, 0) / values.length); }
+    case 'minimum': return String(Math.min(...nums(args, '.minimum <numbers>')));
+    case 'maximum': return String(Math.max(...nums(args, '.maximum <numbers>')));
+    case 'gcd': { const [a, b] = nums(args, '.gcd <a> <b>'); return String(gcd(a, b)); }
+    case 'lcm': { const [a, b] = nums(args, '.lcm <a> <b>'); return String(Math.abs(a * b) / gcd(a, b)); }
+    case 'percent': { const [value, total] = nums(args, '.percent <value> <total>'); return `${(value / total) * 100}%`; }
+    case 'randint': { const [min, max] = nums(args, '.randint <min> <max>'); return String(Math.floor(Math.random() * (max - min + 1)) + min); }
+    case 'celsius': return String((safeNumber(args, '.celsius <fahrenheit>') - 32) * 5 / 9);
+    case 'fahrenheit': return String(safeNumber(args, '.fahrenheit <celsius>') * 9 / 5 + 32);
+    case 'kmiles': return String(safeNumber(args, '.kmiles <km>') * 0.621371);
+    case 'mileskm': return String(safeNumber(args, '.mileskm <miles>') / 0.621371);
+    case 'kgtolb': return String(safeNumber(args, '.kgtolb <kg>') * 2.2046226218);
+    case 'lbtokg': return String(safeNumber(args, '.lbtokg <lb>') / 2.2046226218);
+    case 'binaryencode': return Number.parseInt(requireArgs(args, '.binaryencode <integer>'), 10).toString(2);
+    case 'binarydecode': return String(Number.parseInt(requireArgs(args, '.binarydecode <binary>'), 2));
+    case 'octalencode': return Number.parseInt(requireArgs(args, '.octalencode <integer>'), 10).toString(8);
+    case 'octaldecode': return String(Number.parseInt(requireArgs(args, '.octaldecode <octal>'), 8));
+    case 'palindrome': { const v = requireArgs(args, '.palindrome <text>').toLowerCase().replace(/[^a-z0-9]/g, ''); return v === [...v].reverse().join('') ? 'Palindrome' : 'Not a palindrome'; }
+    case 'initials': return requireArgs(args, '.initials <name>').split(/\s+/).map((v) => v[0]).join('').toUpperCase();
+    case 'sortwords': return requireArgs(args, '.sortwords <words>').split(/\s+/).sort((a, b) => a.localeCompare(b)).join(' ');
+    case 'unique': return [...new Set(requireArgs(args, '.unique <words>').split(/\s+/))].join(' ');
+    case 'linecount': return `Lines: ${text ? text.split(/\r?\n/).length : 0}`;
+    case 'dedupe': return [...new Set(text.split(/\r?\n/))].join('\n');
+    case 'countchar': { const [char, ...rest] = requireArgs(args, '.countchar <character> <text>').split(/\s+/); return `Count: ${rest.join(' ').split(char).length - 1}`; }
+    case 'replace': { const [from, to, ...rest] = requireArgs(args, '.replace <from> <to> <text>').split(/\s+/); return rest.join(' ').split(from).join(to); }
+    case 'padleft': { const [width, ...rest] = requireArgs(args, '.padleft <width> <text>').split(/\s+/); return rest.join(' ').padStart(Number(width)); }
+    case 'padright': { const [width, ...rest] = requireArgs(args, '.padright <width> <text>').split(/\s+/); return rest.join(' ').padEnd(Number(width)); }
     default: return null;
   }
 }
@@ -48,5 +78,5 @@ export const utilityCommands = [
   ['time', 'Show UTC server time'], ['date', 'Show UTC server date'], ['timestamp', 'Show Unix milliseconds'], ['fromtimestamp <ms>', 'Convert milliseconds to ISO date'], ['uuid', 'Generate a UUID'], ['random', 'Generate a random number'],
   ['base64encode <text>', 'Encode as Base64'], ['base64decode <text>', 'Decode Base64'], ['urlencode <text>', 'URL encode text'], ['urldecode <text>', 'URL decode text'], ['jsonpretty <json>', 'Format JSON'], ['jsonminify <json>', 'Minify JSON'],
   ['md5 <text>', 'Create MD5 digest'], ['sha1 <text>', 'Create SHA-1 digest'], ['sha256 <text>', 'Create SHA-256 digest'], ['hexencode <text>', 'Encode as hexadecimal'], ['hexdecode <hex>', 'Decode hexadecimal'],
-  ['lowercase <text>', 'Convert to lowercase'], ['uppercase <text>', 'Convert to uppercase'], ['titlecase <text>', 'Convert to title case'], ['slugify <text>', 'Create URL slug'], ['trim <text>', 'Trim whitespace'], ['reverse <text>', 'Reverse text'], ['length <text>', 'Count characters'], ['wordcount <text>', 'Count words'], ['charcount <text>', 'Count characters'], ['factorial <n>', 'Calculate factorial'], ['isprime <n>', 'Check prime number'], ['square <n>', 'Square a number'], ['cuberoot <n>', 'Calculate cube root']
+  ['lowercase <text>', 'Convert to lowercase'], ['uppercase <text>', 'Convert to uppercase'], ['titlecase <text>', 'Convert to title case'], ['slugify <text>', 'Create URL slug'], ['trim <text>', 'Trim whitespace'], ['reverse <text>', 'Reverse text'], ['length <text>', 'Count characters'], ['wordcount <text>', 'Count words'], ['charcount <text>', 'Count characters'], ['factorial <n>', 'Calculate factorial'], ['isprime <n>', 'Check prime number'], ['square <n>', 'Square a number'], ['cuberoot <n>', 'Calculate cube root'], ['sum <numbers>', 'Add numbers'], ['average <numbers>', 'Average numbers'], ['minimum <numbers>', 'Find minimum'], ['maximum <numbers>', 'Find maximum'], ['gcd <a> <b>', 'Greatest common divisor'], ['lcm <a> <b>', 'Least common multiple'], ['percent <value> <total>', 'Calculate percentage'], ['randint <min> <max>', 'Random integer'], ['celsius <fahrenheit>', 'Convert Fahrenheit to Celsius'], ['fahrenheit <celsius>', 'Convert Celsius to Fahrenheit'], ['kmiles <km>', 'Convert kilometres to miles'], ['mileskm <miles>', 'Convert miles to kilometres'], ['kgtolb <kg>', 'Convert kilograms to pounds'], ['lbtokg <lb>', 'Convert pounds to kilograms'], ['binaryencode <integer>', 'Encode binary'], ['binarydecode <binary>', 'Decode binary'], ['octalencode <integer>', 'Encode octal'], ['octaldecode <octal>', 'Decode octal'], ['palindrome <text>', 'Check palindrome'], ['initials <name>', 'Get initials'], ['sortwords <words>', 'Sort words'], ['unique <words>', 'Remove duplicate words'], ['linecount <text>', 'Count lines'], ['dedupe <lines>', 'Remove duplicate lines'], ['countchar <char> <text>', 'Count a character'], ['replace <from> <to> <text>', 'Replace text'], ['padleft <width> <text>', 'Pad text left'], ['padright <width> <text>', 'Pad text right']
 ];
