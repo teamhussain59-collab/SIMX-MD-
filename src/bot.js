@@ -62,23 +62,51 @@ export class SimxBot {
     const { version } = await fetchLatestBaileysVersion();
     this.status = 'CONNECTING';
     this.connectionReady = new Promise((resolve, reject) => { this.resolveConnectionReady = resolve; this.rejectConnectionReady = reject; });
-    this.socket = makeWASocket({ version, auth: state, printQRInTerminal: false, logger: this.logger, browser: ['SIMX MD', 'Chrome', '1.0.0'], markOnlineOnConnect: false });
-    this.socket.ev.on('creds.update', saveCreds);
-    this.socket.ev.on('connection.update', ({ connection, lastDisconnect }) => {
-      if (connection === 'open') { this.status = 'CONNECTED'; this.lastError = null; this.resolveConnectionReady?.(); if (this.settings.alwaysOnline) this.socket.sendPresenceUpdate('available').catch(() => {}); }
-      if (connection === 'connecting') this.resolveConnectionReady?.();
-      if (connection === 'close') {
-        this.status = 'DISCONNECTED';
-        this.lastError = lastDisconnect?.error?.message || 'Connection closed';
-        this.rejectConnectionReady?.(new Error(this.lastError));
-        this.socket = null;
-        const code = new Boom(lastDisconnect?.error)?.output?.statusCode;
-        if (code !== DisconnectReason.loggedOut && !pairingOnly) this.scheduleReconnect();
-      }
+    this.socket = makeWASocket({
+      version,
+      auth: state,
+      logger: this.logger,
+      browser: ['Ubuntu', 'Chrome', '20.0.04'],
+      markOnlineOnConnect: true,
+      syncFullHistory: false
     });
-    this.socket.ev.on('messages.upsert', async ({ messages }) => {
-      for (const message of messages) {
-        try { await this.applyAutomation(message); await this.handleMessage(message); } catch (error) { this.logger.error({ error }, 'message handling failed'); }
+    this.socket.ev.process(async (events) => {
+      if (events['creds.update']) await saveCreds();
+      const update = events['connection.update'];
+      if (update) {
+        const { connection, lastDisconnect, isNewLogin } = update;
+        if (isNewLogin) this.status = 'PAIRING_ACCEPTED';
+        if (connection === 'open') {
+          this.status = 'CONNECTED';
+          this.lastError = null;
+          this.resolveConnectionReady?.();
+          if (this.settings.alwaysOnline) this.socket.sendPresenceUpdate('available').catch(() => {});
+        }
+        if (connection === 'connecting') this.resolveConnectionReady?.();
+        if (connection === 'close') {
+          const error = lastDisconnect?.error;
+          const code = new Boom(error)?.output?.statusCode;
+          this.status = 'DISCONNECTED';
+          this.lastError = error?.message || 'Connection closed';
+          this.logger.warn({ code, isNewLogin, error: this.lastError }, 'WhatsApp connection closed');
+          this.rejectConnectionReady?.(new Error(this.lastError));
+          this.socket = null;
+          // WhatsApp intentionally closes the old socket with 515 after a
+          // successful phone-number pairing. Reconnect immediately using the
+          // credentials that were awaited above; otherwise the phone reports
+          // "Couldn't link device" even though pairing succeeded.
+          if (code === DisconnectReason.restartRequired) {
+            this.start().catch((reconnectError) => { this.lastError = reconnectError.message; });
+          } else if (code !== DisconnectReason.loggedOut && !pairingOnly) {
+            this.scheduleReconnect();
+          }
+        }
+      }
+      const messageUpdate = events['messages.upsert'];
+      if (messageUpdate) {
+        for (const message of messageUpdate.messages) {
+          try { await this.applyAutomation(message); await this.handleMessage(message); } catch (error) { this.logger.error({ error }, 'message handling failed'); }
+        }
       }
     });
   }
