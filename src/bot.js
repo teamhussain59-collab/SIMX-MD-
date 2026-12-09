@@ -25,6 +25,7 @@ export class SimxBot {
     this.connectionReady = null;
     this.pairingReady = null;
     this.pairingInFlight = null;
+    this.pairingWelcomePending = false;
     this.settingsFile = path.join(config.dataDir, 'settings.json');
     this.settings = { autoReact: false, autoRead: false, autoStatus: false, alwaysOnline: false, typing: false };
     this.reactionTimes = new Map();
@@ -86,12 +87,19 @@ export class SimxBot {
       if (update) {
         const { connection, lastDisconnect, isNewLogin, qr } = update;
         if (qr) this.resolvePairingReady?.();
-        if (isNewLogin) this.status = 'PAIRING_ACCEPTED';
+        if (isNewLogin) {
+          this.status = 'PAIRING_ACCEPTED';
+          this.pairingWelcomePending = true;
+        }
         if (connection === 'open') {
           this.status = 'CONNECTED';
           this.lastError = null;
           this.resolveConnectionReady?.();
           if (this.settings.alwaysOnline) this.socket.sendPresenceUpdate('available').catch(() => {});
+          if (this.pairingWelcomePending) {
+            this.pairingWelcomePending = false;
+            this.sendPairingWelcome().catch((error) => this.logger.warn({ error: error.message }, 'welcome message failed'));
+          }
         }
         if (connection === 'connecting') this.resolveConnectionReady?.();
         if (connection === 'close') {
@@ -126,6 +134,18 @@ export class SimxBot {
   scheduleReconnect() {
     if (this.reconnectTimer) return;
     this.reconnectTimer = setTimeout(() => { this.reconnectTimer = null; this.start().catch((e) => { this.lastError = e.message; }); }, 5000);
+  }
+
+  async sendPairingWelcome() {
+    const jid = this.socket?.user?.id;
+    if (!jid) return;
+    const text = 'SIMX MD is now connected and ready.\n\nSend .menu to open the stylish command menu. All bot replies are in English.';
+    try {
+      const image = await readFile(path.resolve('media/simx-md-menu.png'));
+      await this.socket.sendMessage(jid, { image, caption: text });
+    } catch {
+      await this.socket.sendMessage(jid, { text });
+    }
   }
 
   async reply(jid, text, quoted) { return this.socket.sendMessage(jid, { text: String(text).slice(0, 4000) }, { quoted }); }
@@ -238,7 +258,8 @@ export class SimxBot {
   async handleMessage(message) {
     const text = message.message?.conversation || message.message?.extendedTextMessage?.text || '';
     const jid = message.key.remoteJid;
-    if (!text.startsWith(this.config.prefix) || !jid || message.key.fromMe) return;
+    const selfChat = this.isSelfChat(jid);
+    if (!text.startsWith(this.config.prefix) || !jid || (message.key.fromMe && !selfChat)) return;
     const parts = text.slice(this.config.prefix.length).trim().split(/\s+/);
     const command = (parts.shift() || '').toLowerCase();
     const args = parts.join(' ').trim();
@@ -298,6 +319,12 @@ export class SimxBot {
     if (command === 'groupinfo') return this.groupInfo(jid, message);
     if (command === 'tagall') return this.tagAll(jid, message);
     if (command === 'link') { const code = await this.socket.groupInviteCode(jid); return this.reply(jid, `Group invite link: https://chat.whatsapp.com/${code}`, message); }
+  }
+
+  isSelfChat(jid) {
+    const own = String(this.socket?.user?.id || '').split(':')[0].split('@')[0].replace(/\D/g, '');
+    const target = String(jid || '').split(':')[0].split('@')[0].replace(/\D/g, '');
+    return Boolean(own && target && own === target);
   }
 
   async groupInfo(jid, message) { if (!jid.endsWith('@g.us')) return this.reply(jid, 'This command works in groups only.', message); const meta = await this.socket.groupMetadata(jid); return this.reply(jid, `Group: ${meta.subject}\nMembers: ${meta.participants.length}\nOwner: ${meta.owner || 'Unknown'}`, message); }
