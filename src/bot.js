@@ -79,7 +79,8 @@ export class SimxBot {
       logger: this.logger,
       browser: ['Ubuntu', 'Chrome', '20.0.04'],
       markOnlineOnConnect: true,
-      syncFullHistory: false
+      syncFullHistory: false,
+      emitOwnEvents: true
     });
     this.socket.ev.process(async (events) => {
       if (events['creds.update']) await saveCreds();
