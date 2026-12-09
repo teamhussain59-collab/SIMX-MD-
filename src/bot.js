@@ -260,7 +260,9 @@ export class SimxBot {
     const text = message.message?.conversation || message.message?.extendedTextMessage?.text || '';
     const jid = message.key.remoteJid;
     const selfChat = this.isSelfChat(jid);
-    if (!text.startsWith(this.config.prefix) || !jid || (message.key.fromMe && !selfChat)) return;
+    const fromMeGroupMessage = Boolean(message.key.fromMe && jid?.endsWith('@g.us'));
+    if (!text.startsWith(this.config.prefix) || !jid || fromMeGroupMessage) return;
+    this.logger.info({ command: text.slice(0, 80), jid, fromMe: Boolean(message.key.fromMe), selfChat }, 'command received');
     const parts = text.slice(this.config.prefix.length).trim().split(/\s+/);
     const command = (parts.shift() || '').toLowerCase();
     const args = parts.join(' ').trim();
